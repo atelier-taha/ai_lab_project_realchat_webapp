@@ -1,0 +1,28 @@
+# Environment & secrets (never commit real .env files)
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,171 @@
+/* ==========================================================================
+   Dopamine Micro-Interactions & Animations
+   ========================================================================== */
+
+/* Tactile button shrink on press */
+.btn-tactile {
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background-color 180ms ease,
+              color 180ms ease,
+              box-shadow 180ms ease,
+              opacity 180ms ease;
+}
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* Smooth sliding channel highlight pill */
+#channel-highlight {
+  transition: transform 280ms cubic-bezier(0.32, 1.18, 0.48, 1),
+              height 240ms ease,
+              opacity 180ms ease;
+  background-color: var(--bg-pill-active);
+  box-shadow: var(--shadow-pill);
+}
+
+/* New message soft spring-in */
+@keyframes msgSpringIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.msg-spring-in {
+  animation: msgSpringIn 320ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+}
+
+/* Send button pop + icon fly-out */
+@keyframes sendBtnPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.88); }
+  72% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.send-btn-pop {
+  animation: sendBtnPop 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes iconFlyOut {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: translate(16px, -16px) scale(0.55);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(-14px, 14px) scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}
+.icon-fly-out {
+  animation: iconFlyOut 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Typing three bouncing dots */
+@keyframes typingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4.5px);
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: typingBounce 1.15s infinite cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+.typing-dot:nth-child(2) { animation-delay: 140ms; }
+.typing-dot:nth-child(3) { animation-delay: 280ms; }
+
+/* Soft green pulse when connection restores */
+@keyframes greenPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(76, 175, 130, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(76, 175, 130, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(76, 175, 130, 0);
+  }
+}
+.pulse-green-dot {
+  animation: greenPulseRing 1.2s ease-out infinite;
+}
+
+@keyframes bannerGlowGreen {
+  0% { background-color: rgba(76, 175, 130, 0.24); }
+  50% { background-color: rgba(76, 175, 130, 0.12); }
+  100% { background-color: rgba(76, 175, 130, 0.16); }
+}
+.banner-green-pulse {
+  animation: bannerGlowGreen 1.2s ease-out;
+}
+
+/* Pill spring pop */
+@keyframes pillPopIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.pill-pop-in {
+  animation: pillPopIn 240ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Warm shimmer for loading skeletons */
+@keyframes warmShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: warmShimmer 1.35s ease-in-out infinite;
+}
+
+/* Details panel smooth width transition on desktop */
+.details-panel-transition {
+  transition: width 260ms cubic-bezier(0.25, 0.8, 0.25, 1),
+              opacity 200ms ease,
+              transform 260ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Message hover actions */
+.msg-row .msg-actions {
+  opacity: 0;
+  transform: translateY(3px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.msg-row:hover .msg-actions,
+.msg-row:focus-within .msg-actions,
+.msg-row.touch-active .msg-actions {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}

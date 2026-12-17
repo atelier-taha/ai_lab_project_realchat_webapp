@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hearth — Cozy Team Chat</title>
+
+  <!-- Plus Jakarta Sans Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF6F0',
+            charcoal: '#1C1917',
+            coral: '#FF7A59',
+            amberwarm: '#FFB547',
+            sage: '#4CAF82',
+            ink: '#2D2A26',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       Design Tokens & Theme Variables (Warm Light & Warm Charcoal Dark)
+       ========================================================================== */
+    :root {
+      --bg-app: #FAF6F0;
+      --bg-sidebar: #F4EEE5;
+      --bg-surface: #FFFFFF;
+      --bg-surface-hover: #F7F2EA;
+      --bg-bubble-other: #FFFFFF;
+      --bg-pill-active: #FFFFFF;
+      --border-subtle: #E9E0D4;
+      --border-strong: #DCD0C0;
+      --text-primary: #2D2A26;
+      --text-secondary: #756D65;
+      --text-muted: #9E958C;
+      --accent-coral: #FF7A59;
+      --accent-coral-hover: #F26846;
+      --accent-amber: #FFB547;
+      --accent-green: #4CAF82;
+      --shadow-soft: 0 2px 10px rgba(45, 42, 38, 0.05), 0 1px 2px rgba(45, 42, 38, 0.03);
+      --shadow-elevated: 0 10px 30px -6px rgba(45, 42, 38, 0.10), 0 4px 10px -2px rgba(45, 42, 38, 0.04);
+      --shadow-pill: 0 2px 8px rgba(45, 42, 38, 0.06);
+      --skeleton-base: #EDE6DC;
+      --skeleton-shine: #F7F2EB;
+    }
+
+    html.dark {
+      --bg-app: #1C1917;
+      --bg-sidebar: #221E1C;
+      --bg-surface: #282320;
+      --bg-surface-hover: #312B27;
+      --bg-bubble-other: #2B2623;
+      --bg-pill-active: #322C28;
+      --border-subtle: #352F2B;
+      --border-strong: #463E39;
+      --text-primary: #F5EFEA;
+      --text-secondary: #ABA29A;
+      --text-muted: #7C736B;
+      --accent-coral: #FF7A59;
+      --accent-coral-hover: #FF8B6E;
+      --accent-amber: #FFB547;
+      --accent-green: #4CAF82;
+      --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.16);
+      --shadow-elevated: 0 14px 34px -6px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
+      --shadow-pill: 0 2px 8px rgba(0, 0, 0, 0.28);
+      --skeleton-base: #2D2724;
+      --skeleton-shine: #3A332E;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 240ms ease, color 240ms ease;
+      overflow: hidden;
+    }
+
+    /* Theme Utility Classes */
+    .bg-app { background-color: var(--bg-app); }
+    .bg-sidebar { background-color: var(--bg-sidebar); }
+    .bg-surface { background-color: var(--bg-surface); }
+    .bg-bubble-other { background-color: var(--bg-bubble-other); }
+    .bg-pill-active { background-color: var(--bg-pill-active); }
+    .border-subtle { border-color: var(--border-subtle); }
+    .border-strong { border-color: var(--border-strong); }
+    .text-primary { color: var(--text-primary); }
+    .text-secondary { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+    .shadow-soft { box-shadow: var(--shadow-soft); }
+    .shadow-elevated { box-shadow: var(--shadow-elevated); }
+    .shadow-pill { box-shadow: var(--shadow-pill); }
+
+    .hover-surface:hover { background-color: var(--bg-surface-hover); }
+
+    /* Custom Subtle Scrollbars */
+    .cozy-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .cozy-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .cozy-scroll::-webkit-scrollbar-thumb {
+      background-color: var(--border-strong);
+      border-radius: 9999px;
+      opacity: 0.6;
+    }
+    .cozy-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Dopamine Micro-Interactions & Animations
+       ========================================================================== */
+
+    /* Tactile button shrink on press */
+    .btn-tactile {
+      transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                  background-color 180ms ease,
+                  color 180ms ease,
+                  box-shadow 180ms ease,
+                  opacity 180ms ease;
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    /* Smooth sliding channel highlight pill */
+    #channel-highlight {
+      transition: transform 280ms cubic-bezier(0.32, 1.18, 0.48, 1),
+                  height 240ms ease,
+                  opacity 180ms ease;
+      background-color: var(--bg-pill-active);
+      box-shadow: var(--shadow-pill);
+    }
+
+    /* New message soft spring-in */
+    @keyframes msgSpringIn {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+      }
+      70% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.005);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .msg-spring-in {
+      animation: msgSpringIn 320ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+    }
+
+    /* Send button pop + icon fly-out */
+    @keyframes sendBtnPop {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.88); }
+      72% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .send-btn-pop {
+      animation: sendBtnPop 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes iconFlyOut {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+      45% {
+        transform: translate(16px, -16px) scale(0.55);
+        opacity: 0;
+      }
+      50% {
+        transform: translate(-14px, 14px) scale(0.6);
+        opacity: 0;
+      }
+      100% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+    }
+    .icon-fly-out {
+      animation: iconFlyOut 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Typing three bouncing dots */
+    @keyframes typingBounce {
+      0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: 0.45;
+      }
+      30% {
+        transform: translateY(-4.5px);
+        opacity: 1;
+      }
+    }
+    .typing-dot {
+      animation: typingBounce 1.15s infinite cubic-bezier(0.45, 0.05, 0.55, 0.95);
+    }
+    .typing-dot:nth-child(2) { animation-delay: 140ms; }
+    .typing-dot:nth-child(3) { animation-delay: 280ms; }
+
+    /* Soft green pulse when connection restores */
+    @keyframes greenPulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 130, 0.55);
+      }
+      70% {
+        box-shadow: 0 0 0 10px rgba(76, 175, 130, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 130, 0);
+      }
+    }
+    .pulse-green-dot {
+      animation: greenPulseRing 1.2s ease-out infinite;
+    }
+
+    @keyframes bannerGlowGreen {
+      0% { background-color: rgba(76, 175, 130, 0.24); }
+      50% { background-color: rgba(76, 175, 130, 0.12); }
+      100% { background-color: rgba(76, 175, 130, 0.16); }
+    }
+    .banner-green-pulse {
+      animation: bannerGlowGreen 1.2s ease-out;
+    }
+
+    /* Pill spring pop */
+    @keyframes pillPopIn {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 12px) scale(0.9);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+    .pill-pop-in {
+      animation: pillPopIn 240ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Warm shimmer for loading skeletons */
+    @keyframes warmShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(
+        90deg,
+        var(--skeleton-base) 25%,
+        var(--skeleton-shine) 50%,
+        var(--skeleton-base) 75%
+      );
+      background-size: 200% 100%;
+      animation: warmShimmer 1.35s ease-in-out infinite;
+    }
+
+    /* Details panel smooth width transition on desktop */
+    .details-panel-transition {
+      transition: width 260ms cubic-bezier(0.25, 0.8, 0.25, 1),
+                  opacity 200ms ease,
+                  transform 260ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    /* Message hover actions */
+    .msg-row .msg-actions {
+      opacity: 0;
+      transform: translateY(3px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .msg-row:hover .msg-actions,
+    .msg-row:focus-within .msg-actions,
+    .msg-row.touch-active .msg-actions {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Textarea clean reset */
+    textarea:focus {
+      outline: none;
+    }
+  </style>
+</head>
+
+<body class="h-screen w-screen overflow-hidden select-none sm:select-auto">
+  <!-- Main 3-Column Application Shell -->
+  <div id="app" class="relative flex h-full w-full overflow-hidden bg-app">
+
+    <!-- Mobile Backdrop for Drawers -->
+    <div
+      id="mobile-backdrop"
+      class="fixed inset-0 z-30 hidden bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 lg:hidden"
+      onclick="closeMobileDrawers()"
+    ></div>
+
+    <!-- ======================================================================
+         COLUMN 1: LEFT CHANNEL SIDEBAR
+         ====================================================================== -->
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-40 flex w-[272px] shrink-0 -translate-x-full flex-col border-r border-subtle bg-sidebar transition-transform duration-250 ease-out lg:static lg:translate-x-0"
+    >
+      <!-- Workspace Header -->
+      <div class="flex h-16 shrink-0 items-center justify-between px-4">
+        <div class="flex items-center gap-2.5">
+          <!-- Custom Warm Brand Mark (Hearth) -->
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-coral text-white shadow-soft">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3c.5 3-2 4.5-2 7.5a3.5 3.5 0 0 0 7 0c0-2-1-3.5-1.5-4.5 2.5 1.2 4.5 4 4.5 7.2A8 8 0 0 1 4 13.2C4 8.8 7.5 5 12 3Z"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <h1 class="text-[15px] font-bold tracking-tight text-primary">Hearth</h1>
+            <p class="text-[11.5px] font-medium text-secondary">CS-402 Capstone</p>
+          </div>
+        </div>
+
+        <!-- Close button (Mobile only) -->
+        <button
+          type="button"
+          onclick="closeMobileDrawers()"
+          class="btn-tactile flex h-8 w-8 items-center justify-center rounded-xl text-secondary hover-surface lg:hidden"
+          aria-label="Close sidebar"
+        >
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Natural Space Left for Search (Not designed yet, subtle quiet slot) -->
+      <div class="px-4 pb-3">
+        <div
+          class="flex h-9 items-center gap-2 rounded-xl border border-dashed border-subtle bg-app/50 px-3 text-[12.5px] text-muted"
+          title="Search — planned for a future iteration"
+        >
+          <svg class="h-3.5 w-3.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <span class="opacity-75">Quick search...</span>
+        </div>
+      </div>
+
+      <!-- Channels & Teammates Scroll Area -->
+      <div class="cozy-scroll flex-1 overflow-y-auto px-3 pb-4">
+        <!-- Channels Section -->
+        <div class="mb-2 flex items-center justify-between px-2 pt-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Channels</span>
+          <span class="text-[11px] font-medium text-muted">5</span>
+        </div>
+
+        <!-- Channel List Container with Smooth Sliding Highlight -->
+        <div id="channel-list-wrapper" class="relative">
+          <!-- Sliding Active Pill -->
+          <div
+            id="channel-highlight"
+            class="pointer-events-none absolute left-0 right-0 top-0 rounded-xl"
+            style="height: 40px; transform: translateY(0px);"
+          ></div>
+
+          <nav id="channel-list" class="relative z-10 flex flex-col gap-1" aria-label="Channels">
+            <!-- Channels rendered by JS -->
+          </nav>
+        </div>
+
+        <!-- Teammates Section -->
+        <div class="mb-2 mt-6 flex items-center justify-between px-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Project Team</span>
+          <span id="sidebar-online-count" class="text-[11px] font-medium text-sage">3 online</span>
+        </div>
+
+        <div id="teammates-list" class="flex flex-col gap-1">
+          <!-- Teammates rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Sidebar Footer: Theme Toggle, Demo Controls & Quiet Profile Space -->
+      <div class="shrink-0 border-t border-subtle p-3">
+        <!-- Demo Controls Trigger Button -->
+        <button
+          id="demo-controls-btn"
+          type="button"
+          onclick="toggleDemoPopover(event)"
+          class="btn-tactile mb-2.5 flex w-full items-center justify-between rounded-xl border border-subtle bg-surface px-3 py-2 text-[12.5px] font-semibold text-primary shadow-soft hover:border-coral/50"
+        >
+          <span class="flex items-center gap-2">
+            <svg class="h-4 w-4 text-coral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"/>
+              <line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/>
+              <line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="2" y1="14" x2="6" y2="14"/>
+              <line x1="10" y1="8" x2="14" y2="8"/>
+              <line x1="18" y1="16" x2="22" y2="16"/>
+            </svg>
+            Demo Controls
+          </span>
+          <span class="rounded-md bg-coral/12 px-1.5 py-0.5 text-[10.5px] font-semibold text-coral">Interactive</span>
+        </button>
+
+        <!-- Current User Strip (Natural space for profile) + Light/Dark Toggle -->
+        <div class="flex items-center justify-between rounded-xl px-2 py-1.5">
+          <div class="flex items-center gap-2.5">
+            <div id="current-user-avatar" class="relative shrink-0"></div>
+            <div class="leading-tight">
+              <div class="text-[13px] font-semibold text-primary">Zara Malik</div>
+              <div class="text-[11px] font-medium text-sage">Online</div>
+            </div>
+          </div>
+
+          <!-- Light/Dark Theme Toggle -->
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            onclick="toggleTheme()"
+            class="btn-tactile flex h-9 w-9 items-center justify-center rounded-xl border border-subtle bg-surface text-secondary shadow-soft hover:text-primary"
+            aria-label="Toggle light and dark theme"
+            title="Switch theme"
+          >
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="icon-sun" class="hidden h-4 w-4 text-amberwarm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="icon-moon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         COLUMN 2: MAIN CHAT AREA
+         ====================================================================== -->
+    <main class="relative flex min-w-0 flex-1 flex-col bg-app">
+
+      <!-- Channel Header -->
+      <header class="z-20 flex h-16 shrink-0 items-center justify-between border-b border-subtle bg-surface/90 px-4 backdrop-blur-sm sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <!-- Mobile Sidebar Button -->
+          <button
+            type="button"
+            onclick="openMobileSidebar()"
+            class="btn-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-subtle bg-app text-secondary hover:text-primary lg:hidden"
+            aria-label="Open channels"
+          >
+            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"/>
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="17" x2="15" y2="17"/>
+            </svg>
+          </button>
+
+          <!-- Channel Name & Meta -->
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <svg class="h-4 w-4 shrink-0 text-coral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="4" y1="9" x2="20" y2="9"/>
+                <line x1="4" y1="15" x2="20" y2="15"/>
+                <line x1="10" y1="3" x2="8" y2="21"/>
+                <line x1="16" y1="3" x2="14" y2="21"/>
+              </svg>
+              <h2 id="header-channel-name" class="truncate text-[16px] font-bold tracking-tight text-primary">
+                capstone-general
+              </h2>
+            </div>
+            <p id="header-channel-meta" class="truncate text-[12px] text-secondary">
+              4 members · 3 online
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Header Controls: Online Avatars, Subtle Space for Notifications, Details Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Overlapping Online Avatar Stack -->
+          <div id="header-online-avatars" class="hidden items-center -space-x-2 sm:flex" title="Online in this channel">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="hidden h-5 w-px bg-subtle sm:block" style="background-color: var(--border-subtle);"></div>
+
+          <!-- Natural Quiet Space for Notifications (Not designed yet) -->
+          <div
+            class="hidden h-9 w-9 items-center justify-center rounded-xl text-muted/60 sm:flex"
+            title="Notifications — planned for a future iteration"
+          >
+            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+          </div>
+
+          <!-- Toggle Details Panel Button -->
+          <button
+            id="details-toggle-btn"
+            type="button"
+            onclick="toggleDetailsPanel()"
+            class="btn-tactile flex h-9 items-center gap-1.5 rounded-xl border border-subtle bg-app px-2.5 text-[12.5px] font-semibold text-secondary hover:text-primary"
+            aria-label="Toggle channel details"
+            title="Channel details"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+            <span class="hidden md:inline">Details</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Connection Status Banner (Slides open smoothly when reconnecting / back online) -->
+      <div
+        id="connection-banner-wrapper"
+        class="z-10 overflow-hidden transition-all duration-300 ease-out"
+        style="max-height: 0px; opacity: 0;"
+      >
+        <div
+          id="connection-banner"
+          class="flex items-center justify-center gap-2.5 border-b border-subtle px-4 py-2 text-[12.5px] font-semibold"
+        >
+          <!-- Filled dynamically -->
+        </div>
+      </div>
+
+      <!-- Messages Viewport Wrapper -->
+      <div class="relative flex-1 overflow-hidden">
+        <!-- Scrollable Message List -->
+        <div
+          id="messages-scroll"
+          class="cozy-scroll h-full overflow-y-auto px-4 pb-6 pt-5 sm:px-7"
+        >
+          <div id="messages-container" class="mx-auto flex max-w-3xl flex-col">
+            <!-- Messages / Skeletons / Empty State rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Floating "New messages" Pill (when scrolled up) -->
+        <button
+          id="new-messages-pill"
+          type="button"
+          onclick="scrollToBottomAndClearPill()"
+          class="btn-tactile pill-pop-in absolute bottom-4 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-coral/30 bg-surface px-4 py-2 text-[12.5px] font-semibold text-primary shadow-elevated"
+        >
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-coral text-white">
+            <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M19 12l-7 7-7-7"/>
+            </svg>
+          </span>
+          <span id="new-messages-pill-text">New messages</span>
+        </button>
+      </div>
+
+      <!-- Bottom Composer Area (Typing Indicator + Input Box) -->
+      <div class="shrink-0 px-4 pb-4 pt-1 sm:px-7 sm:pb-5">
+        <div class="mx-auto max-w-3xl">
+          <!-- Typing Indicator Row -->
+          <div
+            id="typing-indicator"
+            class="mb-2 flex h-5 items-center gap-2 px-1 opacity-0 transition-opacity duration-200"
+            aria-live="polite"
+          >
+            <div id="typing-avatar" class="shrink-0"></div>
+            <span id="typing-text" class="text-[12px] font-medium text-secondary">Ali is typing</span>
+            <span class="flex items-center gap-1 pt-0.5">
+              <span class="typing-dot h-1.5 w-1.5 rounded-full bg-coral"></span>
+              <span class="typing-dot h-1.5 w-1.5 rounded-full bg-coral"></span>
+              <span class="typing-dot h-1.5 w-1.5 rounded-full bg-coral"></span>
+            </span>
+          </div>
+
+          <!-- Comfortable Message Input Card -->
+          <form
+            id="composer-form"
+            onsubmit="handleSendMessage(event)"
+            class="flex items-end gap-2 rounded-2xl border border-subtle bg-surface p-2 shadow-soft transition-all duration-200 focus-within:border-coral/60 focus-within:shadow-elevated"
+          >
+            <!-- Quiet Space Left for File Uploads (Not designed yet) -->
+            <div
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted/55"
+              title="File uploads — planned for a future iteration"
+            >
+              <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </div>
+
+            <!-- Auto-expanding Textarea -->
+            <textarea
+              id="message-input"
+              rows="1"
+              placeholder="Message #capstone-general..."
+              class="cozy-scroll max-h-32 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-[14px] leading-relaxed text-primary placeholder:text-muted"
+              oninput="autoResizeTextarea(this)"
+              onkeydown="handleInputKeydown(event)"
+            ></textarea>
+
+            <!-- Send Button with Pop & Flying Icon -->
+            <button
+              id="send-btn"
+              type="submit"
+              class="btn-tactile flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-coral text-white shadow-soft hover:bg-[#F26846] disabled:opacity-45"
+              aria-label="Send message"
+            >
+              <svg
+                id="send-btn-icon"
+                class="h-4.5 w-4.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M22 2 11 13"/>
+                <path d="M22 2 15 22 11 13 2 9 22 2Z"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         COLUMN 3: COLLAPSIBLE DETAILS PANEL
+         ====================================================================== -->
+    <aside
+      id="details-panel"
+      class="details-panel-transition fixed inset-y-0 right-0 z-40 flex w-[296px] shrink-0 translate-x-full flex-col border-l border-subtle bg-sidebar lg:static lg:translate-x-0"
+    >
+      <!-- Details Header -->
+      <div class="flex h-16 shrink-0 items-center justify-between border-b border-subtle px-5">
+        <h3 class="text-[14px] font-bold tracking-tight text-primary">Channel Details</h3>
+        <button
+          type="button"
+          onclick="toggleDetailsPanel()"
+          class="btn-tactile flex h-8 w-8 items-center justify-center rounded-xl text-secondary hover-surface"
+          aria-label="Close details panel"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Details Scroll Body -->
+      <div class="cozy-scroll flex-1 overflow-y-auto p-4">
+        <!-- About Channel Card -->
+        <div class="mb-4 rounded-2xl border border-subtle bg-surface p-4 shadow-soft">
+          <div class="mb-1.5 flex items-center gap-1.5 text-[13.5px] font-bold text-primary">
+            <span class="text-coral">#</span>
+            <span id="details-channel-name">capstone-general</span>
+          </div>
+          <p id="details-channel-desc" class="text-[12.5px] leading-relaxed text-secondary">
+            Main coordination room for our Smart Campus Study Spaces capstone project.
+          </p>
+          <div class="mt-3 flex items-center gap-3 border-t border-subtle pt-3 text-[11.5px] text-muted">
+            <span class="flex items-center gap-1.5">
+              <span class="h-2 w-2 rounded-full bg-sage"></span>
+              <span id="details-online-label">3 online now</span>
+            </span>
+            <span>·</span>
+            <span id="details-created-label">Created Oct 14</span>
+          </div>
+        </div>
+
+        <!-- Pinned Note Card -->
+        <div class="mb-4 rounded-2xl border border-subtle bg-surface p-4 shadow-soft">
+          <div class="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+            <svg class="h-3.5 w-3.5 text-amberwarm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 17v5"/>
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+            </svg>
+            Pinned Milestone
+          </div>
+          <p id="details-pinned-note" class="text-[12.5px] leading-relaxed text-primary">
+            Mid-semester demo with Dr. Farooq is this Friday at 2:00 PM in Lab 4.
+          </p>
+        </div>
+
+        <!-- Members List -->
+        <div class="rounded-2xl border border-subtle bg-surface p-4 shadow-soft">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Members</span>
+            <span class="rounded-full bg-app px-2 py-0.5 text-[11px] font-semibold text-secondary">4</span>
+          </div>
+          <div id="details-members-list" class="flex flex-col gap-3">
+            <!-- Members rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         FLOATING DEMO CONTROLS POPOVER
+         ====================================================================== -->
+    <div
+      id="demo-popover"
+      class="fixed bottom-20 left-4 z-50 hidden w-[264px] rounded-2xl border border-subtle bg-surface p-3.5 shadow-elevated sm:bottom-20 sm:left-4"
+    >
+      <div class="mb-2.5 flex items-center justify-between">
+        <div>
+          <h4 class="text-[13px] font-bold text-primary">Demo Controls</h4>
+          <p class="text-[11px] text-secondary">Trigger live states & animations</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeDemoPopover()"
+          class="btn-tactile flex h-7 w-7 items-center justify-center rounded-lg text-secondary hover-surface"
+          aria-label="Close demo controls"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <button
+          type="button"
+          onclick="demoToggleTyping()"
+          class="btn-tactile flex items-center justify-between rounded-xl border border-subtle bg-app px-3 py-2 text-left text-[12.5px] font-medium text-primary hover:border-coral/40"
+        >
+          <span>Toggle "Ali is typing..."</span>
+          <span id="demo-typing-badge" class="rounded-full bg-coral/15 px-2 py-0.5 text-[10.5px] font-semibold text-coral">On</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="demoIncomingMessage()"
+          class="btn-tactile flex items-center justify-between rounded-xl border border-subtle bg-app px-3 py-2 text-left text-[12.5px] font-medium text-primary hover:border-coral/40"
+        >
+          <span>Receive New Message</span>
+          <svg class="h-3.5 w-3.5 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="demoFailedMessage()"
+          class="btn-tactile flex items-center justify-between rounded-xl border border-subtle bg-app px-3 py-2 text-left text-[12.5px] font-medium text-primary hover:border-coral/40"
+        >
+          <span>Trigger Failed Message</span>
+          <svg class="h-3.5 w-3.5 text-amberwarm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="demoDisconnectReconnect()"
+          class="btn-tactile flex items-center justify-between rounded-xl border border-subtle bg-app px-3 py-2 text-left text-[12.5px] font-medium text-primary hover:border-coral/40"
+        >
+          <span>Simulate Disconnect</span>
+          <svg class="h-3.5 w-3.5 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <line x1="12" y1="20" x2="12.01" y2="20"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="demoLoadingSkeleton()"
+          class="btn-tactile flex items-center justify-between rounded-xl border border-subtle bg-app px-3 py-2 text-left text-[12.5px] font-medium text-primary hover:border-coral/40"
+        >
+          <span>Preview Loading State</span>
+          <svg class="h-3.5 w-3.5 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC & FAKE DATA
+       ======================================================================== -->
+  <script>
+    // ------------------------------------------------------------------------
+    // 1. Fake Data: 4 University Students & 5 Project Channels
+    // ------------------------------------------------------------------------
+    const CURRENT_USER_ID = 'zara';
+
+    const USERS = {
+      zara: {
+        id: 'zara',
+        name: 'Zara Malik',
+        shortName: 'Zara',
+        role: 'Product & Frontend',
+        online: true,
+        initials: 'ZM',
+        bg: '#FF7A59',
+        fg: '#FFFFFF',
+      },
+      ali: {
+        id: 'ali',
+        name: 'Ali Raza',
+        shortName: 'Ali',
+        role: 'Backend & Sockets',
+        online: true,
+        initials: 'AR',
+        bg: '#E89B48',
+        fg: '#FFFFFF',
+      },
+      sana: {
+        id: 'sana',
+        name: 'Sana Tariq',
+        shortName: 'Sana',
+        role: 'UI / UX Design',
+        online: true,
+        initials: 'ST',
+        bg: '#4CAF82',
+        fg: '#FFFFFF',
+      },
+      bilal: {
+        id: 'bilal',
+        name: 'Bilal Ahmed',
+        shortName: 'Bilal',
+        role: 'QA & Research',
+        online: false,
+        initials: 'BA',
+        bg: '#7A6F66',
+        fg: '#FFFFFF',
+      },
+    };
+
+    const CHANNELS = [
+      {
+        id: 'capstone-general',
+        name: 'capstone-general',
+        desc: 'Main coordination room for our Smart Campus Study Spaces capstone project.',
+        created: 'Created Oct 14',
+        pinned: 'Mid-semester demo with Dr. Farooq is this Friday at 2:00 PM in Lab 4.',
+        unread: 0,
+      },
+      {
+        id: 'ui-design',
+        name: 'ui-design',
+        desc: 'Wireframes, color tokens, and warm visual polish for the student web app.',
+        created: 'Created Oct 15',
+        pinned: 'Finalizing light & dark cream-charcoal palette before sprint freeze.',
+        unread: 2,
+      },
+      {
+        id: 'backend-api',
+        name: 'backend-api',
+        desc: 'Room occupancy sensors, WebSocket sync, and PostgreSQL schema discussions.',
+        created: 'Created Oct 16',
+        pinned: 'Staging server restarts automatically at 3:00 AM PKT.',
+        unread: 0,
+      },
+      {
+        id: 'study-lounge',
+        name: 'study-lounge',
+        desc: 'Chai runs, late-night debugging playlists, and random campus banter.',
+        created: 'Created Oct 18',
+        pinned: 'Library 3rd floor quiet pods now stay open till 11 PM.',
+        unread: 0,
+      },
+      {
+        id: 'presentation-prep',
+        name: 'presentation-prep',
+        desc: 'Slide deck structure, live demo script, and Q&A prep for final defense.',
+        created: 'Created Today',
+        pinned: 'No pinned notes yet. Drop the slide outline here when ready.',
+        unread: 0,
+      },
+    ];
+
+    // Natural university student conversations across channels
+    const MESSAGES_BY_CHANNEL = {
+      'capstone-general': [
+        {
+          id: 'm1',
+          senderId: 'sana',
+          text: 'Hey everyone! Just finished exporting the updated room-booking cards from Figma.',
+          time: 'Yesterday, 6:12 PM',
+          dateGroup: 'Yesterday',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'm2',
+          senderId: 'sana',
+          text: 'I softened the shadows and bumped the corner radius so it feels way calmer on mobile.',
+          time: '6:13 PM',
+          dateGroup: 'Yesterday',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'm3',
+          senderId: 'zara',
+          text: 'Love how clean that looks! Pulling the spacing tokens into the frontend tonight.',
+          time: '6:18 PM',
+          dateGroup: 'Yesterday',
+          status: 'sent',
+          edited: true,
+          deleted: false,
+        },
+        {
+          id: 'm4',
+          senderId: 'bilal',
+          text: 'Quick heads up — I tested the floor map on two older Android phones in the lab and scrolling was super smooth.',
+          time: 'Yesterday, 8:40 PM',
+          dateGroup: 'Yesterday',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'm5',
+          senderId: 'ali',
+          text: 'Morning team! Good news: the live occupancy WebSocket endpoint is finally stable on staging.',
+          time: '1:42 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'm6',
+          senderId: 'ali',
+          text: 'Seat counts now update in under 150ms when someone checks in at the library kiosk.',
+          time: '1:43 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'm7',
+          senderId: 'zara',
+          text: 'Wait, I accidentally pasted the wrong staging link earlier.',
+          time: '1:46 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: true,
+        },
+        {
+          id: 'm8',
+          senderId: 'zara',
+          text: 'Just hooked the real-time feed into the dashboard! Hover over my messages here to try editing or deleting too.',
+          time: '1:48 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'm9',
+          senderId: 'sana',
+          text: 'That feels so snappy. Should we do a quick 10-minute dry run before Dr. Farooq’s review tomorrow?',
+          time: '1:52 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+      ],
+      'ui-design': [
+        {
+          id: 'u1',
+          senderId: 'sana',
+          text: 'Switched the dark mode surface to warm charcoal (#1C1917) instead of slate. Huge difference.',
+          time: '11:20 AM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'u2',
+          senderId: 'zara',
+          text: 'Agreed! The coral accent pops without feeling harsh at night.',
+          time: '11:24 AM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'u3',
+          senderId: 'sana',
+          text: 'Also kept the icons crisp custom SVGs so everything stays cohesive across light and dark.',
+          time: '11:26 AM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+      ],
+      'backend-api': [
+        {
+          id: 'b1',
+          senderId: 'ali',
+          text: 'Pushed the retry queue fix for flaky campus Wi-Fi. If a packet drops, clients auto-reconnect cleanly.',
+          time: '12:05 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 'b2',
+          senderId: 'zara',
+          text: 'Awesome, testing the offline reconnect state from my side now.',
+          time: '12:11 PM',
+          dateGroup: 'Today',
+          status: 'failed',
+          edited: false,
+          deleted: false,
+        },
+      ],
+      'study-lounge': [
+        {
+          id: 's1',
+          senderId: 'bilal',
+          text: 'Anyone near the engineering cafe? Grabbing cardamom chai before the 3 PM lecture.',
+          time: '1:10 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 's2',
+          senderId: 'ali',
+          text: 'Save me a cup! Finishing this one merge conflict and heading right down.',
+          time: '1:14 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+        {
+          id: 's3',
+          senderId: 'zara',
+          text: 'Count me in too, I’ll bring my laptop so we can check the slide flow.',
+          time: '1:16 PM',
+          dateGroup: 'Today',
+          status: 'sent',
+          edited: false,
+          deleted: false,
+        },
+      ],
+      'presentation-prep': [], // Friendly empty state channel
+    };
+
+    const DEMO_INCOMING_POOL = [
+      { senderId: 'ali', text: 'Just pushed a tiny latency tweak — campus Wi-Fi reconnect feels instant now.' },
+      { senderId: 'sana', text: 'I added two warm illustration cards for the empty state slides too!' },
+      { senderId: 'bilal', text: 'Confirmed with the TA: we have 12 minutes for the live walkthrough plus 5 for Q&A.' },
+      { senderId: 'ali', text: 'By the way, are we showing dark mode during the demo? It looks super cozy.' },
+    ];
+    let demoIncomingIdx = 0;
+
+    // ------------------------------------------------------------------------
+    // 2. Application State
+    // ------------------------------------------------------------------------
+    const state = {
+      activeChannelId: 'capstone-general',
+      theme: 'light',
+      detailsOpenDesktop: true,
+      detailsOpenMobile: false,
+      sidebarOpenMobile: false,
+      typingVisible: true,
+      editingMessageId: null,
+      isLoadingSkeleton: false,
+      connectionStatus: 'online', // 'online' | 'reconnecting' | 'restored'
+      unreadBelowCount: 0,
+      demoPopoverOpen: false,
+      newMsgIds: new Set(),
+    };
+
+    let reconnectTimer = null;
+    let restoredTimer = null;
+    let skeletonTimer = null;
+
+    // ------------------------------------------------------------------------
+    // 3. Helper: Avatar & Status Dot Renderer
+    // ------------------------------------------------------------------------
+    function renderAvatarHTML(userId, size = 'md', showStatus = true, ringClass = 'ring-surface') {
+      const user = USERS[userId];
+      if (!user) return '';
+
+      const sizes = {
+        xs: { box: 'h-5 w-5 text-[9px]', dot: 'h-2 w-2 -bottom-0.5 -right-0.5 border' },
+        sm: { box: 'h-7 w-7 text-[10.5px]', dot: 'h-2.5 w-2.5 -bottom-0.5 -right-0.5 border-[1.5px]' },
+        md: { box: 'h-9 w-9 text-[12px]', dot: 'h-2.5 w-2.5 bottom-0 right-0 border-2' },
+        lg: { box: 'h-10 w-10 text-[13px]', dot: 'h-3 w-3 bottom-0 right-0 border-2' },
+      };
+      const cfg = sizes[size] || sizes.md;
+
+      const dotColor = user.online ? 'bg-sage' : 'bg-[#B5ACA3] dark:bg-[#5E5650]';
+      const ringBorder = ringClass === 'ring-sidebar'
+        ? 'border-[var(--bg-sidebar)]'
+        : ringClass === 'ring-app'
+        ? 'border-[var(--bg-app)]'
+        : 'border-[var(--bg-surface)]';
+
+      return `
+        <div class="relative inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-tight ${cfg.box}"
+             style="background-color: ${user.bg}; color: ${user.fg};">
+          <span>${user.initials}</span>
+          ${
+            showStatus
+              ? `<span class="absolute rounded-full ${cfg.dot} ${dotColor} ${ringBorder}" title="${user.online ? 'Online' : 'Offline'}"></span>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. Render Sidebar (Channels + Sliding Highlight + Teammates)
+    // ------------------------------------------------------------------------
+    function renderSidebar() {
+      const channelList = document.getElementById('channel-list');
+      channelList.innerHTML = CHANNELS.map((ch) => {
+        const isActive = ch.id === state.activeChannelId;
+        return `
+          <button
+            type="button"
+            data-channel-id="${ch.id}"
+            onclick="selectChannel('${ch.id}')"
+            class="btn-tactile group flex h-10 w-full items-center justify-between rounded-xl px-3 text-left text-[13.5px] transition-colors ${
+              isActive
+                ? 'font-semibold text-primary'
+                : 'font-medium text-secondary hover:text-primary'
+            }"
+          >
+            <span class="flex min-w-0 items-center gap-2">
+              <svg class="h-3.5 w-3.5 shrink-0 ${isActive ? 'text-coral' : 'text-muted group-hover:text-secondary'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="4" y1="9" x2="20" y2="9"/>
+                <line x1="4" y1="15" x2="20" y2="15"/>
+                <line x1="10" y1="3" x2="8" y2="21"/>
+                <line x1="16" y1="3" x2="14" y2="21"/>
+              </svg>
+              <span class="truncate">${ch.name}</span>
+            </span>
+            ${
+              ch.unread > 0
+                ? `<span class="ml-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-coral px-1.5 text-[11px] font-bold text-white">${ch.unread}</span>`
+                : ''
+            }
+          </button>
+        `;
+      }).join('');
+
+      // Position sliding highlight smoothly
+      requestAnimationFrame(updateChannelHighlight);
+
+      // Render Teammates
+      const teammatesList = document.getElementById('teammates-list');
+      const allUsers = Object.values(USERS);
+      const onlineCount = allUsers.filter((u) => u.online).length;
+      document.getElementById('sidebar-online-count').textContent = `${onlineCount} online`;
+
+      teammatesList.innerHTML = allUsers
+        .map(
+          (u) => `
+          <div class="flex items-center justify-between rounded-xl px-2.5 py-1.5">
+            <div class="flex min-w-0 items-center gap-2.5">
+              ${renderAvatarHTML(u.id, 'sm', true, 'ring-sidebar')}
+              <div class="min-w-0 leading-tight">
+                <div class="truncate text-[13px] font-medium text-primary">
+                  ${u.name} ${u.id === CURRENT_USER_ID ? '<span class="text-[11px] text-muted">(you)</span>' : ''}
+                </div>
+                <div class="truncate text-[11px] text-muted">${u.role}</div>
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      // Current user footer avatar
+      document.getElementById('current-user-avatar').innerHTML = renderAvatarHTML(
+        CURRENT_USER_ID,
+        'md',
+        true,
+        'ring-sidebar'
+      );
+    }
+
+    function updateChannelHighlight() {
+      const highlight = document.getElementById('channel-highlight');
+      const activeBtn = document.querySelector(`#channel-list button[data-channel-id="${state.activeChannelId}"]`);
+      if (!highlight || !activeBtn) return;
+      highlight.style.height = `${activeBtn.offsetHeight}px`;
+      highlight.style.transform = `translateY(${activeBtn.offsetTop}px)`;
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. Render Channel Header & Details Panel
+    // ------------------------------------------------------------------------
+    function renderHeaderAndDetails() {
+      const channel = CHANNELS.find((c) => c.id === state.activeChannelId);
+      if (!channel) return;
+
+      const allUsers = Object.values(USERS);
+      const onlineUsers = allUsers.filter((u) => u.online);
+
+      // Header
+      document.getElementById('header-channel-name').textContent = channel.name;
+      document.getElementById('header-channel-meta').textContent =
+        `${allUsers.length} members · ${onlineUsers.length} online`;
+
+      // Header online avatar stack
+      const avatarStack = document.getElementById('header-online-avatars');
+      avatarStack.innerHTML = onlineUsers
+        .map(
+          (u) => `
+          <div class="rounded-full ring-2 ring-[var(--bg-surface)]" title="${u.name} (Online)">
+            ${renderAvatarHTML(u.id, 'sm', false)}
+          </div>
+        `
+        )
+        .join('');
+
+      // Composer placeholder
+      document.getElementById('message-input').placeholder = `Message #${channel.name}...`;
+
+      // Details Panel
+      document.getElementById('details-channel-name').textContent = channel.name;
+      document.getElementById('details-channel-desc').textContent = channel.desc;
+      document.getElementById('details-online-label').textContent = `${onlineUsers.length} online now`;
+      document.getElementById('details-created-label').textContent = channel.created;
+      document.getElementById('details-pinned-note').textContent = channel.pinned;
+
+      const membersList = document.getElementById('details-members-list');
+      membersList.innerHTML = allUsers
+        .map(
+          (u) => `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-2.5">
+              ${renderAvatarHTML(u.id, 'md', true, 'ring-surface')}
+              <div class="min-w-0 leading-tight">
+                <div class="truncate text-[13px] font-semibold text-primary">
+                  ${u.name}
+                </div>
+                <div class="truncate text-[11.5px] text-secondary">${u.role}</div>
+              </div>
+            </div>
+            <span class="shrink-0 text-[11px] font-medium ${u.online ? 'text-sage' : 'text-muted'}">
+              ${u.online ? 'Online' : 'Offline'}
+            </span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. Render Messages (Grouped, Date Separators, States, Skeleton, Empty)
+    // ------------------------------------------------------------------------
+    function renderMessages() {
+      const container = document.getElementById('messages-container');
+
+      // 1. Loading Skeleton State
+      if (state.isLoadingSkeleton) {
+        container.innerHTML = renderSkeletonHTML();
+        return;
+      }
+
+      const msgs = MESSAGES_BY_CHANNEL[state.activeChannelId] || [];
+
+      // 2. Friendly Empty State (for new channel)
+      if (msgs.length === 0) {
+        const channel = CHANNELS.find((c) => c.id === state.activeChannelId);
+        container.innerHTML = renderEmptyStateHTML(channel);
+        return;
+      }
+
+      // 3. Normal Message Feed
+      let html = '';
+      let lastDateGroup = null;
+
+      msgs.forEach((msg, index) => {
+        const prevMsg = msgs[index - 1];
+        const nextMsg = msgs[index + 1];
+
+        // Date Separator
+        if (msg.dateGroup && msg.dateGroup !== lastDateGroup) {
+          lastDateGroup = msg.dateGroup;
+          html += `
+            <div class="my-5 flex items-center gap-3">
+              <div class="h-px flex-1" style="background-color: var(--border-subtle);"></div>
+              <span class="rounded-full border border-subtle bg-surface px-3 py-0.5 text-[11px] font-semibold text-secondary shadow-soft">
+                ${escapeHTML(msg.dateGroup)}
+              </span>
+              <div class="h-px flex-1" style="background-color: var(--border-subtle);"></div>
+            </div>
+          `;
+        }
+
+        const isMe = msg.senderId === CURRENT_USER_ID;
+        const isFirstInGroup =
+          !prevMsg ||
+          prevMsg.senderId !== msg.senderId ||
+          prevMsg.dateGroup !== msg.dateGroup;
+        const isLastInGroup =
+          !nextMsg ||
+          nextMsg.senderId !== msg.senderId ||
+          nextMsg.dateGroup !== msg.dateGroup;
+
+        const isSpring = state.newMsgIds.has(msg.id);
+        const user = USERS[msg.senderId];
+        const isEditing = state.editingMessageId === msg.id;
+
+        // Bubble corner radii based on group position
+        let radiusClass = 'rounded-2xl';
+        if (isMe) {
+          if (isFirstInGroup && !isLastInGroup) radiusClass = 'rounded-2xl rounded-br-md';
+          else if (!isFirstInGroup && !isLastInGroup) radiusClass = 'rounded-2xl rounded-r-md';
+          else if (!isFirstInGroup && isLastInGroup) radiusClass = 'rounded-2xl rounded-tr-md';
+        } else {
+          if (isFirstInGroup && !isLastInGroup) radiusClass = 'rounded-2xl rounded-bl-md';
+          else if (!isFirstInGroup && !isLastInGroup) radiusClass = 'rounded-2xl rounded-l-md';
+          else if (!isFirstInGroup && isLastInGroup) radiusClass = 'rounded-2xl rounded-tl-md';
+        }
+
+        const topSpacing = isFirstInGroup ? 'mt-4' : 'mt-1';
+
+        // Status indicator for my messages
+        let statusHTML = '';
+        if (isMe && !msg.deleted) {
+          if (msg.status === 'sending') {
+            statusHTML = `
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted">
+                <svg class="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round"/>
+                </svg>
+                Sending...
+              </span>
+            `;
+          } else if (msg.status === 'failed') {
+            statusHTML = `
+              <span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-coral">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                Failed to send
+                <button
+                  type="button"
+                  onclick="retryMessage('${msg.id}')"
+                  class="btn-tactile ml-0.5 rounded-lg bg-coral/12 px-2 py-0.5 text-[11px] font-semibold text-coral hover:bg-coral hover:text-white"
+                >
+                  Retry
+                </button>
+              </span>
+            `;
+          } else {
+            statusHTML = `
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted" title="Sent">
+                ${msg.edited ? '<span class="italic">(edited)</span>' : ''}
+                <span>${msg.time}</span>
+                <svg class="h-3.5 w-3.5 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6 7 17l-5-5"/>
+                  <path d="m22 10-7.5 7.5L13 16"/>
+                </svg>
+              </span>
+            `;
+          }
+        } else if (!isMe && !msg.deleted) {
+          statusHTML = `
+            <span class="text-[11px] text-muted">
+              ${msg.time} ${msg.edited ? '<span class="italic">(edited)</span>' : ''}
+            </span>
+          `;
+        }
+
+        // Bubble content (Deleted vs Editing vs Normal)
+        let bubbleHTML = '';
+        if (msg.deleted) {
+          bubbleHTML = `
+            <div class="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-strong bg-app/70 px-3.5 py-2 text-[13px] italic text-muted">
+              <svg class="h-3.5 w-3.5 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9"/>
+                <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/>
+              </svg>
+              <span>This message was deleted</span>
+            </div>
+          `;
+        } else if (isEditing) {
+          bubbleHTML = `
+            <div class="w-full min-w-[240px] max-w-[440px] rounded-2xl border border-coral/60 bg-surface p-2.5 shadow-elevated">
+              <textarea
+                id="edit-input-${msg.id}"
+                rows="2"
+                class="w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-primary"
+                onkeydown="handleEditKeydown(event, '${msg.id}')"
+              >${escapeHTML(msg.text)}</textarea>
+              <div class="mt-2 flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onclick="cancelEditMessage()"
+                  class="btn-tactile rounded-lg px-2.5 py-1 text-[12px] font-semibold text-secondary hover-surface"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onclick="saveEditMessage('${msg.id}')"
+                  class="btn-tactile rounded-lg bg-coral px-3 py-1 text-[12px] font-semibold text-white hover:bg-[#F26846]"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (isMe) {
+          const opacityClass = msg.status === 'sending' ? 'opacity-75' : msg.status === 'failed' ? 'opacity-90 ring-2 ring-coral/40' : '';
+          bubbleHTML = `
+            <div class="${radiusClass} ${opacityClass} bg-coral px-4 py-2.5 text-[14px] leading-relaxed text-white shadow-soft">
+              ${escapeHTML(msg.text)}
+            </div>
+          `;
+        } else {
+          bubbleHTML = `
+            <div class="${radiusClass} border border-subtle bg-bubble-other px-4 py-2.5 text-[14px] leading-relaxed text-primary shadow-soft">
+              ${escapeHTML(msg.text)}
+            </div>
+          `;
+        }
+
+        // Hover Actions (Edit & Delete on my non-deleted, non-editing messages)
+        const hoverActionsHTML =
+          isMe && !msg.deleted && !isEditing && msg.status !== 'sending'
+            ? `
+              <div class="msg-actions mr-1.5 flex shrink-0 items-center gap-0.5 self-center rounded-xl border border-subtle bg-surface p-1 shadow-soft">
+                <button
+                  type="button"
+                  onclick="startEditMessage('${msg.id}')"
+                  class="btn-tactile flex h-7 w-7 items-center justify-center rounded-lg text-secondary hover-surface hover:text-primary"
+                  title="Edit message"
+                  aria-label="Edit message"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteMessage('${msg.id}')"
+                  class="btn-tactile flex h-7 w-7 items-center justify-center rounded-lg text-secondary hover:bg-coral/12 hover:text-coral"
+                  title="Delete message"
+                  aria-label="Delete message"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                  </svg>
+                </button>
+              </div>
+            `
+            : '';
+
+        // Compose Row
+        if (isMe) {
+          html += `
+            <div
+              class="msg-row group flex flex-col items-end ${topSpacing} ${isSpring ? 'msg-spring-in' : ''}"
+              data-msg-id="${msg.id}"
+              onclick="toggleTouchActions(this)"
+            >
+              <div class="flex max-w-[85%] items-center justify-end sm:max-w-[74%]">
+                ${hoverActionsHTML}
+                <div class="min-w-0">${bubbleHTML}</div>
+              </div>
+              ${
+                isLastInGroup || msg.status === 'failed' || msg.status === 'sending' || msg.edited
+                  ? `<div class="mt-1 flex items-center justify-end px-1">${statusHTML}</div>`
+                  : ''
+              }
+            </div>
+          `;
+        } else {
+          html += `
+            <div
+              class="msg-row flex items-start gap-2.5 ${topSpacing} ${isSpring ? 'msg-spring-in' : ''}"
+              data-msg-id="${msg.id}"
+            >
+              <div class="w-9 shrink-0 pt-0.5">
+                ${isFirstInGroup ? renderAvatarHTML(user.id, 'md', true, 'ring-app') : ''}
+              </div>
+              <div class="flex min-w-0 max-w-[82%] flex-col items-start sm:max-w-[72%]">
+                ${
+                  isFirstInGroup
+                    ? `<div class="mb-1 flex items-baseline gap-2 px-1">
+                         <span class="text-[12.5px] font-bold text-primary">${user.name}</span>
+                       </div>`
+                    : ''
+                }
+                ${bubbleHTML}
+                ${
+                  isLastInGroup
+                    ? `<div class="mt-1 px-1">${statusHTML}</div>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        }
+      });
+
+      container.innerHTML = html;
+
+      // Focus inline edit textarea if editing
+      if (state.editingMessageId) {
+        const editEl = document.getElementById(`edit-input-${state.editingMessageId}`);
+        if (editEl) {
+          editEl.focus();
+          editEl.setSelectionRange(editEl.value.length, editEl.value.length);
+        }
+      }
+    }
+
+    // Loading Skeleton HTML
+    function renderSkeletonHTML() {
+      return `
+        <div class="flex flex-col gap-5 py-4">
+          <div class="flex items-start gap-3">
+            <div class="skeleton-shimmer h-9 w-9 shrink-0 rounded-full"></div>
+            <div class="flex flex-col gap-2">
+              <div class="skeleton-shimmer h-3 w-24 rounded-full"></div>
+              <div class="skeleton-shimmer h-12 w-64 rounded-2xl sm:w-80"></div>
+              <div class="skeleton-shimmer h-10 w-48 rounded-2xl"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end gap-2">
+            <div class="skeleton-shimmer h-12 w-56 rounded-2xl sm:w-72"></div>
+            <div class="skeleton-shimmer h-3 w-16 rounded-full"></div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="skeleton-shimmer h-9 w-9 shrink-0 rounded-full"></div>
+            <div class="flex flex-col gap-2">
+              <div class="skeleton-shimmer h-3 w-20 rounded-full"></div>
+              <div class="skeleton-shimmer h-16 w-72 rounded-2xl sm:w-96"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end gap-2">
+            <div class="skeleton-shimmer h-11 w-44 rounded-2xl"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Friendly Empty State HTML for a New Channel
+    function renderEmptyStateHTML(channel) {
+      return `
+        <div class="mx-auto my-auto flex max-w-md flex-col items-center px-4 py-14 text-center">
+          <!-- Warm Custom SVG Illustration -->
+          <div class="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl border border-subtle bg-surface shadow-soft">
+            <svg class="h-10 w-10 text-coral" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 34V16a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H18l-8 6v-4Z" fill="rgba(255,122,89,0.12)"/>
+              <circle cx="19" cy="21" r="1.8" fill="currentColor" stroke="none"/>
+              <circle cx="24" cy="21" r="1.8" fill="currentColor" stroke="none"/>
+              <circle cx="29" cy="21" r="1.8" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <h3 class="text-[18px] font-bold tracking-tight text-primary">
+            Welcome to #${escapeHTML(channel.name)}
+          </h3>
+          <p class="mt-2 text-[13.5px] leading-relaxed text-secondary">
+            This is the very beginning of your new channel. Share the slide outline, drop a quick hello, or kick off the prep list.
+          </p>
+          <div class="mt-5 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onclick="quickStartMessage('Hey team! I drafted a 6-slide outline for our final defense. Ready to review?')"
+              class="btn-tactile rounded-xl border border-subtle bg-surface px-3.5 py-2 text-[12.5px] font-semibold text-primary shadow-soft hover:border-coral/50"
+            >
+              Share slide outline
+            </button>
+            <button
+              type="button"
+              onclick="quickStartMessage('Who wants to handle the live demo section vs. architecture slides?')"
+              class="btn-tactile rounded-xl border border-subtle bg-surface px-3.5 py-2 text-[12.5px] font-semibold text-primary shadow-soft hover:border-coral/50"
+            >
+              Divide demo roles
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function quickStartMessage(text) {
+      const input = document.getElementById('message-input');
+      input.value = text;
+      autoResizeTextarea(input);
+      input.focus();
+    }
+
+    // ------------------------------------------------------------------------
+    // 7. Typing Indicator & Connection Banner
+    // ------------------------------------------------------------------------
+    function renderTypingIndicator() {
+      const el = document.getElementById('typing-indicator');
+      const avatarEl = document.getElementById('typing-avatar');
+      const badge = document.getElementById('demo-typing-badge');
+
+      avatarEl.innerHTML = renderAvatarHTML('ali', 'xs', false);
+
+      if (state.typingVisible && state.activeChannelId !== 'presentation-prep') {
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+      } else {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }
+
+      if (badge) {
+        badge.textContent = state.typingVisible ? 'On' : 'Off';
+        badge.className = state.typingVisible
+          ? 'rounded-full bg-coral/15 px-2 py-0.5 text-[10.5px] font-semibold text-coral'
+          : 'rounded-full bg-subtle px-2 py-0.5 text-[10.5px] font-semibold text-muted';
+      }
+    }
+
+    function renderConnectionBanner() {
+      const wrapper = document.getElementById('connection-banner-wrapper');
+      const banner = document.getElementById('connection-banner');
+
+      if (state.connectionStatus === 'online') {
+        wrapper.style.maxHeight = '0px';
+        wrapper.style.opacity = '0';
+        return;
+      }
+
+      wrapper.style.maxHeight = '48px';
+      wrapper.style.opacity = '1';
+
+      if (state.connectionStatus === 'reconnecting') {
+        banner.className =
+          'flex items-center justify-center gap-2.5 border-b border-amberwarm/30 bg-amberwarm/15 px-4 py-2 text-[12.5px] font-semibold text-[#9A5E08] dark:text-amberwarm';
+        banner.innerHTML = `
+          <svg class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+          </svg>
+          <span>Connection lost — reconnecting to Hearth...</span>
+        `;
+      } else if (state.connectionStatus === 'restored') {
+        banner.className =
+          'banner-green-pulse flex items-center justify-center gap-2.5 border-b border-sage/30 bg-sage/15 px-4 py-2 text-[12.5px] font-semibold text-[#236E4B] dark:text-sage';
+        banner.innerHTML = `
+          <span class="pulse-green-dot h-2.5 w-2.5 rounded-full bg-sage"></span>
+          <span>Back online — all caught up</span>
+        `;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 8. Sending, Editing, Deleting, Retrying Messages
+    // ------------------------------------------------------------------------
+    function handleInputKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSendMessage(e);
+      }
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 128) + 'px';
+    }
+
+    function triggerSendButtonDopamine() {
+      const btn = document.getElementById('send-btn');
+      const icon = document.getElementById('send-btn-icon');
+      btn.classList.remove('send-btn-pop');
+      icon.classList.remove('icon-fly-out');
+      void btn.offsetWidth; // reflow to restart animation
+      btn.classList.add('send-btn-pop');
+      icon.classList.add('icon-fly-out');
+    }
+
+    function handleSendMessage(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      triggerSendButtonDopamine();
+
+      const msgId = 'msg_' + Date.now();
+      const newMsg = {
+        id: msgId,
+        senderId: CURRENT_USER_ID,
+        text,
+        time: formatCurrentTime(),
+        dateGroup: 'Today',
+        status: 'sending',
+        edited: false,
+        deleted: false,
+      };
+
+      MESSAGES_BY_CHANNEL[state.activeChannelId].push(newMsg);
+      state.newMsgIds.add(msgId);
+
+      input.value = '';
+      input.style.height = 'auto';
+
+      renderMessages();
+      scrollToBottom(true);
+
+      // Transition sending -> sent smoothly
+      setTimeout(() => {
+        newMsg.status = 'sent';
+        state.newMsgIds.delete(msgId);
+        renderMessages();
+      }, 650);
+    }
+
+    function startEditMessage(msgId) {
+      state.editingMessageId = msgId;
+      renderMessages();
+    }
+
+    function cancelEditMessage() {
+      state.editingMessageId = null;
+      renderMessages();
+    }
+
+    function handleEditKeydown(e, msgId) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        saveEditMessage(msgId);
+      } else if (e.key === 'Escape') {
+        cancelEditMessage();
+      }
+    }
+
+    function saveEditMessage(msgId) {
+      const input = document.getElementById(`edit-input-${msgId}`);
+      if (!input) return;
+      const newText = input.value.trim();
+      if (!newText) {
+        cancelEditMessage();
+        return;
+      }
+
+      const msgs = MESSAGES_BY_CHANNEL[state.activeChannelId] || [];
+      const target = msgs.find((m) => m.id === msgId);
+      if (target && target.text !== newText) {
+        target.text = newText;
+        target.edited = true;
+      }
+      state.editingMessageId = null;
+      renderMessages();
+    }
+
+    function deleteMessage(msgId) {
+      const msgs = MESSAGES_BY_CHANNEL[state.activeChannelId] || [];
+      const target = msgs.find((m) => m.id === msgId);
+      if (target) {
+        target.deleted = true;
+      }
+      if (state.editingMessageId === msgId) {
+        state.editingMessageId = null;
+      }
+      renderMessages();
+    }
+
+    function retryMessage(msgId) {
+      const msgs = MESSAGES_BY_CHANNEL[state.activeChannelId] || [];
+      const target = msgs.find((m) => m.id === msgId);
+      if (!target) return;
+
+      target.status = 'sending';
+      renderMessages();
+
+      setTimeout(() => {
+        target.status = 'sent';
+        target.time = formatCurrentTime();
+        renderMessages();
+      }, 750);
+    }
+
+    // Mobile tap to reveal message edit/delete actions
+    function toggleTouchActions(rowEl) {
+      if (window.innerWidth >= 1024) return;
+      document.querySelectorAll('.msg-row.touch-active').forEach((el) => {
+        if (el !== rowEl) el.classList.remove('touch-active');
+      });
+      rowEl.classList.toggle('touch-active');
+    }
+
+    // ------------------------------------------------------------------------
+    // 9. Channel Switching, Scrolling & "New messages" Pill
+    // ------------------------------------------------------------------------
+    function selectChannel(channelId) {
+      if (state.activeChannelId === channelId) {
+        closeMobileDrawers();
+        return;
+      }
+
+      state.activeChannelId = channelId;
+      state.editingMessageId = null;
+      state.unreadBelowCount = 0;
+      state.isLoadingSkeleton = false;
+
+      // Clear channel unread badge
+      const ch = CHANNELS.find((c) => c.id === channelId);
+      if (ch) ch.unread = 0;
+
+      renderSidebar();
+      renderHeaderAndDetails();
+      renderMessages();
+      renderTypingIndicator();
+      updateNewMessagesPill();
+      closeMobileDrawers();
+      scrollToBottom(false);
+    }
+
+    function isNearBottom() {
+      const scroller = document.getElementById('messages-scroll');
+      if (!scroller) return true;
+      const threshold = 90;
+      return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < threshold;
+    }
+
+    function scrollToBottom(smooth = true) {
+      const scroller = document.getElementById('messages-scroll');
+      if (!scroller) return;
+      requestAnimationFrame(() => {
+        scroller.scrollTo({
+          top: scroller.scrollHeight,
+          behavior: smooth ? 'smooth' : 'auto',
+        });
+      });
+    }
+
+    function scrollToBottomAndClearPill() {
+      state.unreadBelowCount = 0;
+      updateNewMessagesPill();
+      scrollToBottom(true);
+    }
+
+    function updateNewMessagesPill() {
+      const pill = document.getElementById('new-messages-pill');
+      const pillText = document.getElementById('new-messages-pill-text');
+      if (state.unreadBelowCount > 0) {
+        pillText.textContent =
+          state.unreadBelowCount === 1
+            ? 'New message'
+            : `${state.unreadBelowCount} new messages`;
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 10. Theme, Details Panel & Mobile Drawers
+    // ------------------------------------------------------------------------
+    function toggleTheme() {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      const htmlEl = document.documentElement;
+      const sun = document.getElementById('icon-sun');
+      const moon = document.getElementById('icon-moon');
+
+      if (state.theme === 'dark') {
+        htmlEl.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        htmlEl.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+    }
+
+    function toggleDetailsPanel() {
+      const panel = document.getElementById('details-panel');
+      const backdrop = document.getElementById('mobile-backdrop');
+      const isDesktop = window.innerWidth >= 1024;
+
+      if (isDesktop) {
+        state.detailsOpenDesktop = !state.detailsOpenDesktop;
+        if (state.detailsOpenDesktop) {
+          panel.style.width = '296px';
+          panel.style.opacity = '1';
+          panel.classList.remove('border-l-0', 'overflow-hidden');
+        } else {
+          panel.style.width = '0px';
+          panel.style.opacity = '0';
+          panel.classList.add('border-l-0', 'overflow-hidden');
+        }
+      } else {
+        state.detailsOpenMobile = !state.detailsOpenMobile;
+        if (state.detailsOpenMobile) {
+          state.sidebarOpenMobile = false;
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          panel.style.width = '296px';
+          panel.style.opacity = '1';
+          panel.classList.remove('translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          panel.classList.add('translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+    }
+
+    function openMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const details = document.getElementById('details-panel');
+      const backdrop = document.getElementById('mobile-backdrop');
+
+      state.sidebarOpenMobile = true;
+      state.detailsOpenMobile = false;
+      details.classList.add('translate-x-full');
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(updateChannelHighlight);
+    }
+
+    function closeMobileDrawers() {
+      const sidebar = document.getElementById('sidebar');
+      const details = document.getElementById('details-panel');
+      const backdrop = document.getElementById('mobile-backdrop');
+
+      state.sidebarOpenMobile = false;
+      state.detailsOpenMobile = false;
+      if (window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        details.classList.add('translate-x-full');
+      }
+      backdrop.classList.add('hidden');
+    }
+
+    // ------------------------------------------------------------------------
+    // 11. Demo Controls Actions
+    // ------------------------------------------------------------------------
+    function toggleDemoPopover(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById('demo-popover');
+      state.demoPopoverOpen = !state.demoPopoverOpen;
+      pop.classList.toggle('hidden', !state.demoPopoverOpen);
+    }
+
+    function closeDemoPopover() {
+      state.demoPopoverOpen = false;
+      document.getElementById('demo-popover').classList.add('hidden');
+    }
+
+    function demoToggleTyping() {
+      state.typingVisible = !state.typingVisible;
+      renderTypingIndicator();
+    }
+
+    function demoIncomingMessage() {
+      const sample = DEMO_INCOMING_POOL[demoIncomingIdx % DEMO_INCOMING_POOL.length];
+      demoIncomingIdx++;
+
+      const msgId = 'inc_' + Date.now();
+      const wasNearBottom = isNearBottom();
+
+      MESSAGES_BY_CHANNEL[state.activeChannelId].push({
+        id: msgId,
+        senderId: sample.senderId,
+        text: sample.text,
+        time: formatCurrentTime(),
+        dateGroup: 'Today',
+        status: 'sent',
+        edited: false,
+        deleted: false,
+      });
+
+      state.newMsgIds.add(msgId);
+      renderMessages();
+
+      setTimeout(() => state.newMsgIds.delete(msgId), 450);
+
+      if (wasNearBottom) {
+        scrollToBottom(true);
+      } else {
+        state.unreadBelowCount += 1;
+        updateNewMessagesPill();
+      }
+    }
+
+    function demoFailedMessage() {
+      const msgId = 'fail_' + Date.now();
+      MESSAGES_BY_CHANNEL[state.activeChannelId].push({
+        id: msgId,
+        senderId: CURRENT_USER_ID,
+        text: 'Uploading the final lab notes now — let me know if you see them!',
+        time: formatCurrentTime(),
+        dateGroup: 'Today',
+        status: 'failed',
+        edited: false,
+        deleted: false,
+      });
+
+      state.newMsgIds.add(msgId);
+      renderMessages();
+      scrollToBottom(true);
+      setTimeout(() => state.newMsgIds.delete(msgId), 450);
+    }
+
+    function demoDisconnectReconnect() {
+      clearTimeout(reconnectTimer);
+      clearTimeout(restoredTimer);
+
+      state.connectionStatus = 'reconnecting';
+      renderConnectionBanner();
+
+      reconnectTimer = setTimeout(() => {
+        state.connectionStatus = 'restored';
+        renderConnectionBanner();
+
+        restoredTimer = setTimeout(() => {
+          state.connectionStatus = 'online';
+          renderConnectionBanner();
+        }, 2600);
+      }, 2100);
+    }
+
+    function demoLoadingSkeleton() {
+      clearTimeout(skeletonTimer);
+      state.isLoadingSkeleton = true;
+      renderMessages();
+
+      skeletonTimer = setTimeout(() => {
+        state.isLoadingSkeleton = false;
+        renderMessages();
+        scrollToBottom(false);
+      }, 1700);
+    }
+
+    // ------------------------------------------------------------------------
+    // 12. Initialization & Global Listeners
+    // ------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderSidebar();
+        renderHeaderAndDetails();
+        renderMessages();
+        renderTypingIndicator();
+        renderConnectionBanner();
+        scrollToBottom(false);
+
+        // Clear "New messages" pill when user manually scrolls to bottom
+        const scroller = document.getElementById('messages-scroll');
+        scroller.addEventListener('scroll', () => {
+          if (state.unreadBelowCount > 0 && isNearBottom()) {
+            state.unreadBelowCount = 0;
+            updateNewMessagesPill();
+          }
+        });
+
+        // Close demo popover when clicking outside
+        document.addEventListener('click', (e) => {
+          const pop = document.getElementById('demo-popover');
+          const btn = document.getElementById('demo-controls-btn');
+          if (state.demoPopoverOpen && !pop.contains(e.target) && !btn.contains(e.target)) {
+            closeDemoPopover();
+          }
+        });
+
+        // Handle responsive resize cleanly
+        window.addEventListener('resize', () => {
+          updateChannelHighlight();
+          const panel = document.getElementById('details-panel');
+          const sidebar = document.getElementById('sidebar');
+          const backdrop = document.getElementById('mobile-backdrop');
+
+          if (window.innerWidth >= 1024) {
+            backdrop.classList.add('hidden');
+            sidebar.classList.remove('-translate-x-full');
+            panel.classList.remove('translate-x-full');
+            panel.style.width = state.detailsOpenDesktop ? '296px' : '0px';
+            panel.style.opacity = state.detailsOpenDesktop ? '1' : '0';
+          } else {
+            panel.style.width = '296px';
+            panel.style.opacity = '1';
+            if (!state.sidebarOpenMobile) sidebar.classList.add('-translate-x-full');
+            if (!state.detailsOpenMobile) panel.classList.add('translate-x-full');
+          }
+        });
+      } catch (err) {
+        console.error('Failed to initialize Hearth UI:', err);
+      }
+    });
+  </script>
+</body>
+</html>
