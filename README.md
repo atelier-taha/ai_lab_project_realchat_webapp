@@ -6,6 +6,17 @@ A Slack-style real-time team chat web application built with **React + Vite + Ty
 
 ```text
 .
+├── backend/                   # Python + FastAPI + SQLAlchemy + WebSockets
+│   ├── app/
+│   │   ├── models/            # 6 SQLAlchemy ORM tables
+│   │   ├── routes/            # REST API & WebSocket endpoints
+│   │   ├── services/          # Business logic & room manager
+│   │   ├── utils/             # Config, DB session, logging
+│   │   └── main.py            # FastAPI app entry point
+│   ├── tests/                 # pytest test suite
+│   ├── seed.py                # Demo data seeder
+│   ├── requirements.txt
+│   └── .env.example
 ├── frontend/                  # React + Vite + TypeScript + Tailwind CSS
 │   └── src/
 │       ├── api/               # Service layer for FastAPI & WebSockets
@@ -39,6 +50,36 @@ Then open `http://localhost:5173` in your browser.
 ```bash
 cd frontend
 npm run build
+```
+
+## Running the Backend Locally
+
+1. Start PostgreSQL (via Docker Compose or your local PostgreSQL installation):
+
+```bash
+docker compose up -d
+```
+
+2. Create a virtual environment, install dependencies, and copy `.env.example`:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+3. Start the FastAPI server:
+
+```powershell
+uvicorn app.main:app --reload --port 8000
+```
+
+4. Run the test suite:
+
+```powershell
+pytest
 ```
 
 ## Environment Variables
