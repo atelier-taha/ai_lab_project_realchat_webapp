@@ -10,6 +10,7 @@ export interface SidebarFooterProps {
   demoButtonRef: RefObject<HTMLButtonElement | null>;
   onToggleDemoPopover: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onToggleTheme: () => void;
+  onOpenProfile: () => void;
 }
 
 export const SidebarFooter = memo(function SidebarFooter({
@@ -18,6 +19,7 @@ export const SidebarFooter = memo(function SidebarFooter({
   demoButtonRef,
   onToggleDemoPopover,
   onToggleTheme,
+  onOpenProfile,
 }: SidebarFooterProps) {
   return (
     <div className="shrink-0 border-t border-subtle p-3">
@@ -40,15 +42,22 @@ export const SidebarFooter = memo(function SidebarFooter({
 
       {/* Current User Strip + Light/Dark Toggle */}
       <div className="flex items-center justify-between rounded-xl px-2 py-1.5">
-        <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="btn-tactile flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-0.5 text-left hover-surface"
+          title="Edit profile or switch account"
+        >
           <div id="current-user-avatar" className="relative shrink-0">
             <Avatar user={currentUser} size="md" showStatus ringClass="ring-sidebar" />
           </div>
-          <div className="leading-tight">
-            <div className="text-[13px] font-semibold text-primary">{currentUser.name}</div>
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-[13px] font-semibold text-primary">
+              {currentUser.name}
+            </div>
             <div className="text-[11px] font-medium text-sage">Online</div>
           </div>
-        </div>
+        </button>
 
         {/* Light/Dark Theme Toggle */}
         <Button

@@ -17,6 +17,8 @@ export interface SidebarProps {
   sidebarOpenMobile: boolean;
   demoButtonRef: RefObject<HTMLButtonElement | null>;
   onSelectChannel: (channelId: number) => void;
+  onOpenCreateChannel: () => void;
+  onOpenProfile: () => void;
   onCloseMobileDrawers: () => void;
   onToggleDemoPopover: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onToggleTheme: () => void;
@@ -33,6 +35,8 @@ export const Sidebar = memo(function Sidebar({
   sidebarOpenMobile,
   demoButtonRef,
   onSelectChannel,
+  onOpenCreateChannel,
+  onOpenProfile,
   onCloseMobileDrawers,
   onToggleDemoPopover,
   onToggleTheme,
@@ -85,6 +89,7 @@ export const Sidebar = memo(function Sidebar({
           activeChannelId={activeChannelId}
           sidebarOpenMobile={sidebarOpenMobile}
           onSelectChannel={onSelectChannel}
+          onOpenCreateChannel={onOpenCreateChannel}
         />
         <TeammatesList
           users={users}
@@ -99,6 +104,7 @@ export const Sidebar = memo(function Sidebar({
         demoButtonRef={demoButtonRef}
         onToggleDemoPopover={onToggleDemoPopover}
         onToggleTheme={onToggleTheme}
+        onOpenProfile={onOpenProfile}
       />
     </aside>
   );

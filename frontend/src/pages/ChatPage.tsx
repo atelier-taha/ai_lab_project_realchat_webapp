@@ -1,26 +1,44 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatHeader } from '../components/chat/ChatHeader';
 import { ConnectionBanner } from '../components/chat/ConnectionBanner';
 import { MessageComposer, type DraftSeed } from '../components/chat/MessageComposer';
 import { MessageList } from '../components/chat/MessageList';
 import { DetailsPanel } from '../components/details/DetailsPanel';
 import { AppShell } from '../components/layout/AppShell';
+import { ChatOverlays } from '../components/layout/ChatOverlays';
 import { MobileBackdrop } from '../components/layout/MobileBackdrop';
 import { Sidebar } from '../components/sidebar/Sidebar';
 import { useChat } from '../hooks/useChat';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import { useTheme } from '../hooks/useTheme';
-
-const DemoControlsPopover = lazy(() => import('../components/layout/DemoControlsPopover'));
+import type { User } from '../types/chat';
 
 const SCROLL_BOTTOM_THRESHOLD = 90;
 
-export function ChatPage() {
+export interface ChatPageProps {
+  token: string | null;
+  authUser: User | null;
+  isDemoMode: boolean;
+  authLoading: boolean;
+  onUpdateProfile: (payload: { name: string; title: string; avatar_color: string }) => Promise<boolean>;
+  onLogout: () => void;
+}
+
+export function ChatPage({
+  token,
+  authUser,
+  isDemoMode,
+  authLoading,
+  onUpdateProfile,
+  onLogout,
+}: ChatPageProps) {
   const { theme, toggleTheme } = useTheme();
   const layout = useResponsiveLayout();
-  const chat = useChat();
+  const chat = useChat({ token, authUser });
 
   const [demoPopoverOpen, setDemoPopoverOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [createChannelOpen, setCreateChannelOpen] = useState(false);
   const [draftSeed, setDraftSeed] = useState<DraftSeed | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -110,6 +128,23 @@ export function ChatPage() {
     chat.demoLoadingSkeleton(() => scrollToBottom(false));
   }, [chat.demoLoadingSkeleton, scrollToBottom]);
 
+  const handleSaveProfile = useCallback(
+    async (payload: { name: string; title: string; avatar_color: string }) => {
+      const ok = await onUpdateProfile(payload);
+      if (ok && isDemoMode) {
+        const shortName = payload.name.split(/\s+/)[0] || payload.name;
+        chat.updateLocalCurrentUser({
+          name: payload.name,
+          shortName,
+          role: payload.title,
+          bg: payload.avatar_color,
+        });
+      }
+      return ok;
+    },
+    [onUpdateProfile, isDemoMode, chat.updateLocalCurrentUser]
+  );
+
   return (
     <AppShell>
       <MobileBackdrop
@@ -128,6 +163,8 @@ export function ChatPage() {
         sidebarOpenMobile={layout.sidebarOpenMobile}
         demoButtonRef={demoButtonRef}
         onSelectChannel={handleSelectChannel}
+        onOpenCreateChannel={() => setCreateChannelOpen(true)}
+        onOpenProfile={() => setProfileOpen(true)}
         onCloseMobileDrawers={layout.closeMobileDrawers}
         onToggleDemoPopover={handleToggleDemoPopover}
         onToggleTheme={toggleTheme}
@@ -183,20 +220,29 @@ export function ChatPage() {
         onToggleDetails={layout.toggleDetailsPanel}
       />
 
-      {demoPopoverOpen && (
-        <Suspense fallback={null}>
-          <DemoControlsPopover
-            typingVisible={chat.typingVisible}
-            triggerRef={demoButtonRef}
-            onClose={handleCloseDemoPopover}
-            onToggleTyping={chat.demoToggleTyping}
-            onIncomingMessage={handleDemoIncoming}
-            onFailedMessage={handleDemoFailed}
-            onDisconnectReconnect={chat.demoDisconnectReconnect}
-            onLoadingSkeleton={handleDemoLoadingSkeleton}
-          />
-        </Suspense>
-      )}
+      <ChatOverlays
+        demoPopoverOpen={demoPopoverOpen}
+        profileOpen={profileOpen}
+        createChannelOpen={createChannelOpen}
+        typingVisible={chat.typingVisible}
+        demoButtonRef={demoButtonRef}
+        currentUser={chat.currentUser}
+        allUsers={chat.allUsers}
+        currentUserId={chat.currentUserId}
+        isDemoMode={isDemoMode}
+        authLoading={authLoading}
+        onCloseDemoPopover={handleCloseDemoPopover}
+        onToggleTyping={chat.demoToggleTyping}
+        onIncomingMessage={handleDemoIncoming}
+        onFailedMessage={handleDemoFailed}
+        onDisconnectReconnect={chat.demoDisconnectReconnect}
+        onLoadingSkeleton={handleDemoLoadingSkeleton}
+        onCloseProfile={() => setProfileOpen(false)}
+        onSaveProfile={handleSaveProfile}
+        onLogout={onLogout}
+        onCloseCreateChannel={() => setCreateChannelOpen(false)}
+        onCreateChannel={chat.createChannel}
+      />
     </AppShell>
   );
 }

@@ -2,9 +2,13 @@ from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
+from app.routes.auth import router as auth_router
+from app.routes.channels import router as channels_router
 from app.routes.health import router as health_router
 from app.utils.config import get_settings
 from app.utils.database import init_db
@@ -42,7 +46,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.exception_handler(OperationalError)
+    async def db_operational_error_handler(_request: Request, _exc: OperationalError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Database is not reachable. Check DATABASE_URL or start PostgreSQL."},
+        )
+
     app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(channels_router)
     return app
 
 

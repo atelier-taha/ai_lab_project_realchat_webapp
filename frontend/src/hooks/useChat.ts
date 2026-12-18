@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { authApi } from '../api/authApi';
 import {
   CURRENT_USER_ID,
   DEMO_INCOMING_POOL,
@@ -8,13 +9,19 @@ import {
   INITIAL_USERS,
   TYPING_USER_ID,
 } from '../mocks/chatData';
-import type { Channel, ChatMessage, ConnectionStatus } from '../types/chat';
+import type { Channel, ChannelType, ChatMessage, ConnectionStatus, User } from '../types/chat';
 
 function formatCurrentTime(): string {
   return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-export function useChat() {
+export interface UseChatOptions {
+  token?: string | null;
+  authUser?: User | null;
+}
+
+export function useChat({ token = null, authUser = null }: UseChatOptions = {}) {
+  const [users, setUsers] = useState<Record<number, User>>(INITIAL_USERS);
   const [channels, setChannels] = useState<Channel[]>(INITIAL_CHANNELS);
   const [activeChannelId, setActiveChannelId] = useState<number>(INITIAL_CHANNELS[0].id);
   const [messagesByChannel, setMessagesByChannel] = useState<Record<number, ChatMessage[]>>(
@@ -25,6 +32,40 @@ export function useChat() {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('online');
   const [typingVisible, setTypingVisible] = useState(true);
   const [unreadBelowCount, setUnreadBelowCount] = useState(0);
+
+  // Sync live users and accessible channels when signed into the FastAPI backend
+  useEffect(() => {
+    if (!token) {
+      setUsers(INITIAL_USERS);
+      setChannels(INITIAL_CHANNELS);
+      setActiveChannelId(INITIAL_CHANNELS[0].id);
+      return;
+    }
+
+    let cancelled = false;
+    Promise.all([authApi.listUsers(token), authApi.listChannels(token)])
+      .then(([apiUsers, apiChannels]) => {
+        if (cancelled) return;
+        if (apiUsers.length > 0) {
+          const map: Record<number, User> = {};
+          apiUsers.forEach((u) => {
+            map[u.id] = { ...u, role: u.title || u.role, online: u.id === authUser?.id };
+          });
+          setUsers(map);
+        }
+        if (apiChannels.length > 0) {
+          setChannels(apiChannels);
+          setActiveChannelId(apiChannels[0].id);
+        }
+      })
+      .catch(() => {
+        // Keep local channels if backend is temporarily unreachable
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, authUser?.id]);
 
   // Refs for timers and monotonic message IDs so callbacks stay stable
   const nextIdRef = useRef(100);
@@ -63,11 +104,11 @@ export function useChat() {
     };
   }, []);
 
-  const users = INITIAL_USERS;
   const allUsers = useMemo(() => Object.values(users), [users]);
   const onlineUsers = useMemo(() => allUsers.filter((u) => u.online), [allUsers]);
-  const currentUser = users[CURRENT_USER_ID];
-  const typingUser = users[TYPING_USER_ID];
+  const currentUserId = authUser?.id ?? CURRENT_USER_ID;
+  const currentUser = authUser ?? users[CURRENT_USER_ID];
+  const typingUser = users[TYPING_USER_ID] ?? currentUser;
 
   const activeChannel = useMemo(
     () => channels.find((c) => c.id === activeChannelId) ?? channels[0],
@@ -312,9 +353,65 @@ export function useChat() {
     [clearNamedTimer, scheduleTimer]
   );
 
+  const createChannel = useCallback(
+    async (payload: {
+      name: string;
+      description: string;
+      type: ChannelType;
+      member_ids: number[];
+    }): Promise<boolean> => {
+      if (token) {
+        try {
+          const created = await authApi.createChannel(token, payload);
+          setChannels((prev) =>
+            prev.some((c) => c.id === created.id) ? prev : [...prev, created]
+          );
+          setActiveChannelId(created.id);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      const id = nextIdRef.current++;
+      const cleanName =
+        payload.type === 'dm'
+          ? users[payload.member_ids[0]]?.name ?? 'Direct Message'
+          : payload.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+      const created: Channel = {
+        id,
+        slug: cleanName || `channel-${id}`,
+        name: cleanName || `channel-${id}`,
+        desc: payload.description || 'Team collaboration channel.',
+        created: 'Created Today',
+        pinned: 'No pinned notes yet.',
+        unread: 0,
+        type: payload.type,
+        is_member: true,
+      };
+      setChannels((prev) => [...prev, created]);
+      setMessagesByChannel((prev) => ({ ...prev, [id]: [] }));
+      setActiveChannelId(id);
+      return true;
+    },
+    [token, users]
+  );
+
+  const updateLocalCurrentUser = useCallback(
+    (patch: Partial<User>) => {
+      setUsers((prev) => {
+        const existing = prev[currentUserId];
+        if (!existing) return prev;
+        return { ...prev, [currentUserId]: { ...existing, ...patch } };
+      });
+    },
+    [currentUserId]
+  );
+
   return {
     currentUser,
-    currentUserId: CURRENT_USER_ID,
+    currentUserId,
     users,
     allUsers,
     onlineUsers,
@@ -330,6 +427,8 @@ export function useChat() {
     typingUser,
     unreadBelowCount,
     selectChannel,
+    createChannel,
+    updateLocalCurrentUser,
     sendMessage,
     startEditMessage,
     cancelEditMessage,

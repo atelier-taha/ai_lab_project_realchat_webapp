@@ -33,10 +33,14 @@ export interface ChatMessage extends Message {
   ui: MessageUIState;
 }
 
+export type ChannelType = 'public' | 'private' | 'dm';
+
 export interface User {
   id: number;
   name: string;
   shortName: string;
+  email?: string;
+  title?: string;
   role: string;
   online: boolean;
   initials: string;
@@ -52,6 +56,15 @@ export interface Channel {
   created: string;
   pinned: string;
   unread: number;
+  type?: ChannelType;
+  is_member?: boolean;
+  member_count?: number;
+}
+
+export interface AuthSession {
+  access_token: string;
+  token_type: string;
+  user: User;
 }
 
 export interface DemoIncomingSample {

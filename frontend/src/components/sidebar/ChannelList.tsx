@@ -8,6 +8,7 @@ export interface ChannelListProps {
   activeChannelId: number;
   sidebarOpenMobile: boolean;
   onSelectChannel: (channelId: number) => void;
+  onOpenCreateChannel: () => void;
 }
 
 export const ChannelList = memo(function ChannelList({
@@ -15,6 +16,7 @@ export const ChannelList = memo(function ChannelList({
   activeChannelId,
   sidebarOpenMobile,
   onSelectChannel,
+  onOpenCreateChannel,
 }: ChannelListProps) {
   const buttonRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const [highlightStyle, setHighlightStyle] = useState({ height: 40, top: 0 });
@@ -45,7 +47,18 @@ export const ChannelList = memo(function ChannelList({
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
           Channels
         </span>
-        <span className="text-[11px] font-medium text-muted">{channels.length}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-medium text-muted">{channels.length}</span>
+          <button
+            type="button"
+            onClick={onOpenCreateChannel}
+            className="btn-tactile flex h-5 w-5 items-center justify-center rounded-md text-muted hover-surface hover:text-primary"
+            title="Create channel or DM"
+            aria-label="Create channel or DM"
+          >
+            +
+          </button>
+        </div>
       </div>
 
       {/* Channel List Container with Smooth Sliding Highlight */}
