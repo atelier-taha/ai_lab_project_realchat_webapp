@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useState, type RefObject } from 'react';
 import type { Channel, ChatMessage, User } from '../../types/chat';
+import { Button } from '../ui/Button';
 import { MessageItem } from './MessageItem';
 import { NewMessagesPill } from './NewMessagesPill';
 
@@ -14,8 +15,11 @@ export interface MessageListProps {
   currentUserId: number;
   editingMessageId: number | null;
   isLoadingSkeleton: boolean;
+  hasMoreMessages?: boolean;
+  loadingOlder?: boolean;
   unreadBelowCount: number;
   onScroll: () => void;
+  onLoadOlder?: () => void;
   onScrollToBottomAndClear: () => void;
   onStartEdit: (msgId: number) => void;
   onCancelEdit: () => void;
@@ -33,8 +37,11 @@ export const MessageList = memo(function MessageList({
   currentUserId,
   editingMessageId,
   isLoadingSkeleton,
+  hasMoreMessages = false,
+  loadingOlder = false,
   unreadBelowCount,
   onScroll,
+  onLoadOlder,
   onScrollToBottomAndClear,
   onStartEdit,
   onCancelEdit,
@@ -70,45 +77,59 @@ export const MessageList = memo(function MessageList({
               <EmptyChannelState channel={channel} onQuickStart={onQuickStart} />
             </Suspense>
           ) : (
-            messages.map((msg, index) => {
-              const prevMsg = messages[index - 1];
-              const nextMsg = messages[index + 1];
-              const showDateSeparator =
-                Boolean(msg.ui.dateGroup) &&
-                (!prevMsg || prevMsg.ui.dateGroup !== msg.ui.dateGroup);
+            <>
+              {hasMoreMessages && onLoadOlder && (
+                <div className="mb-3 flex justify-center">
+                  <Button
+                    variant="surface"
+                    disabled={loadingOlder}
+                    onClick={onLoadOlder}
+                    className="rounded-full px-3.5 py-1.5 text-[12px] font-semibold"
+                  >
+                    {loadingOlder ? 'Loading older messages...' : 'Load older messages'}
+                  </Button>
+                </div>
+              )}
+              {messages.map((msg, index) => {
+                const prevMsg = messages[index - 1];
+                const nextMsg = messages[index + 1];
+                const showDateSeparator =
+                  Boolean(msg.ui.dateGroup) &&
+                  (!prevMsg || prevMsg.ui.dateGroup !== msg.ui.dateGroup);
 
-              const isFirstInGroup =
-                !prevMsg ||
-                prevMsg.sender_id !== msg.sender_id ||
-                prevMsg.ui.dateGroup !== msg.ui.dateGroup;
-              const isLastInGroup =
-                !nextMsg ||
-                nextMsg.sender_id !== msg.sender_id ||
-                nextMsg.ui.dateGroup !== msg.ui.dateGroup;
+                const isFirstInGroup =
+                  !prevMsg ||
+                  prevMsg.sender_id !== msg.sender_id ||
+                  prevMsg.ui.dateGroup !== msg.ui.dateGroup;
+                const isLastInGroup =
+                  !nextMsg ||
+                  nextMsg.sender_id !== msg.sender_id ||
+                  nextMsg.ui.dateGroup !== msg.ui.dateGroup;
 
-              const sender = users[msg.sender_id];
-              if (!sender) return null;
+                const sender = users[msg.sender_id];
+                if (!sender) return null;
 
-              return (
-                <MessageItem
-                  key={msg.id}
-                  message={msg}
-                  sender={sender}
-                  isMe={msg.sender_id === currentUserId}
-                  isFirstInGroup={isFirstInGroup}
-                  isLastInGroup={isLastInGroup}
-                  showDateSeparator={showDateSeparator}
-                  isEditing={editingMessageId === msg.id}
-                  isTouchActive={touchActiveId === msg.id}
-                  onToggleTouchActive={handleToggleTouchActive}
-                  onStartEdit={onStartEdit}
-                  onCancelEdit={onCancelEdit}
-                  onSaveEdit={onSaveEdit}
-                  onDelete={onDelete}
-                  onRetry={onRetry}
-                />
-              );
-            })
+                return (
+                  <MessageItem
+                    key={msg.id}
+                    message={msg}
+                    sender={sender}
+                    isMe={msg.sender_id === currentUserId}
+                    isFirstInGroup={isFirstInGroup}
+                    isLastInGroup={isLastInGroup}
+                    showDateSeparator={showDateSeparator}
+                    isEditing={editingMessageId === msg.id}
+                    isTouchActive={touchActiveId === msg.id}
+                    onToggleTouchActive={handleToggleTouchActive}
+                    onStartEdit={onStartEdit}
+                    onCancelEdit={onCancelEdit}
+                    onSaveEdit={onSaveEdit}
+                    onDelete={onDelete}
+                    onRetry={onRetry}
+                  />
+                );
+              })}
+            </>
           )}
         </div>
       </div>

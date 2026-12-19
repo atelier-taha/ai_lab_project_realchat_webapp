@@ -13,6 +13,7 @@ from app.services.channel_service import (
     list_accessible_channels,
     serialize_channel,
 )
+from app.services.ws_manager import ws_manager
 from app.utils.database import get_db
 from app.utils.security import get_current_user
 
@@ -41,7 +42,7 @@ def create_new_channel(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    return create_channel(
+    channel = create_channel(
         db,
         current_user,
         name=payload.name,
@@ -50,6 +51,13 @@ def create_new_channel(
         channel_type=payload.type,
         member_ids=payload.member_ids,
     )
+    if channel["type"] == "public":
+        for uid in ws_manager.get_online_user_ids():
+            ws_manager.subscribe_user_to_room(uid, channel["id"])
+    else:
+        for uid in {current_user.id, *payload.member_ids}:
+            ws_manager.subscribe_user_to_room(uid, channel["id"])
+    return channel
 
 
 @router.get("/channels/{channel_id}")
@@ -68,7 +76,9 @@ def join_existing_channel(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    return join_channel(db, channel_id, current_user)
+    channel = join_channel(db, channel_id, current_user)
+    ws_manager.subscribe_user_to_room(current_user.id, channel_id)
+    return channel
 
 
 @router.post("/channels/{channel_id}/leave")
@@ -77,7 +87,10 @@ def leave_existing_channel(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    return leave_channel(db, channel_id, current_user)
+    channel = leave_channel(db, channel_id, current_user)
+    if channel["type"] in {"private", "dm"}:
+        ws_manager.unsubscribe_user_from_room(current_user.id, channel_id)
+    return channel
 
 
 @router.get("/channels/{channel_id}/members")

@@ -34,13 +34,10 @@ export function ChatPage({
 }: ChatPageProps) {
   const { theme, toggleTheme } = useTheme();
   const layout = useResponsiveLayout();
-  const chat = useChat({ token, authUser });
-
   const [demoPopoverOpen, setDemoPopoverOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [createChannelOpen, setCreateChannelOpen] = useState(false);
   const [draftSeed, setDraftSeed] = useState<DraftSeed | null>(null);
-
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const demoButtonRef = useRef<HTMLButtonElement | null>(null);
   const draftSeqRef = useRef(0);
@@ -62,6 +59,13 @@ export function ChatPage({
     });
   }, []);
 
+  const chat = useChat({
+    token,
+    authUser,
+    isNearBottom,
+    onAutoScrollBottom: scrollToBottom,
+  });
+
   // Scroll to bottom on initial load and whenever active channel changes
   useEffect(() => {
     scrollToBottom(false);
@@ -78,18 +82,14 @@ export function ChatPage({
   const handleSendMessage = useCallback(
     (text: string): boolean => {
       const sent = chat.sendMessage(text);
-      if (sent) {
-        scrollToBottom(true);
-      }
+      if (sent) scrollToBottom(true);
       return sent;
     },
     [chat.sendMessage, scrollToBottom]
   );
 
   const handleScroll = useCallback(() => {
-    if (chat.unreadBelowCount > 0 && isNearBottom()) {
-      chat.clearUnreadBelow();
-    }
+    if (chat.unreadBelowCount > 0 && isNearBottom()) chat.clearUnreadBelow();
   }, [chat.unreadBelowCount, chat.clearUnreadBelow, isNearBottom]);
 
   const handleScrollToBottomAndClear = useCallback(() => {
@@ -107,16 +107,12 @@ export function ChatPage({
     setDemoPopoverOpen((prev) => !prev);
   }, []);
 
-  const handleCloseDemoPopover = useCallback(() => {
-    setDemoPopoverOpen(false);
-  }, []);
+  const handleCloseDemoPopover = useCallback(() => setDemoPopoverOpen(false), []);
 
   const handleDemoIncoming = useCallback(() => {
     const nearBottom = isNearBottom();
     chat.demoIncomingMessage(nearBottom);
-    if (nearBottom) {
-      scrollToBottom(true);
-    }
+    if (nearBottom) scrollToBottom(true);
   }, [chat.demoIncomingMessage, isNearBottom, scrollToBottom]);
 
   const handleDemoFailed = useCallback(() => {
@@ -190,8 +186,11 @@ export function ChatPage({
           currentUserId={chat.currentUserId}
           editingMessageId={chat.editingMessageId}
           isLoadingSkeleton={chat.isLoadingSkeleton}
+          hasMoreMessages={chat.hasMoreMessages}
+          loadingOlder={chat.loadingOlder}
           unreadBelowCount={chat.unreadBelowCount}
           onScroll={handleScroll}
+          onLoadOlder={chat.loadOlderMessages}
           onScrollToBottomAndClear={handleScrollToBottomAndClear}
           onStartEdit={chat.startEditMessage}
           onCancelEdit={chat.cancelEditMessage}
@@ -207,6 +206,7 @@ export function ChatPage({
           typingUser={chat.typingUser}
           draftSeed={draftSeed}
           onSendMessage={handleSendMessage}
+          onTyping={chat.notifyTyping}
         />
       </main>
 

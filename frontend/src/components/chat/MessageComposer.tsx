@@ -15,6 +15,7 @@ export interface MessageComposerProps {
   typingUser: User;
   draftSeed: DraftSeed | null;
   onSendMessage: (text: string) => boolean;
+  onTyping?: () => void;
 }
 
 /**
@@ -26,6 +27,7 @@ export const MessageComposer = memo(function MessageComposer({
   typingUser,
   draftSeed,
   onSendMessage,
+  onTyping,
 }: MessageComposerProps) {
   const [text, setText] = useState('');
   const [sendAnimKey, setSendAnimKey] = useState(0);
@@ -76,6 +78,7 @@ export const MessageComposer = memo(function MessageComposer({
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setText(e.target.value);
     resizeTextarea(e.target);
+    onTyping?.();
   };
 
   return (

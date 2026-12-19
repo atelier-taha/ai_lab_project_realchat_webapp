@@ -1,58 +1,80 @@
-import type { Channel, Message, User } from '../types/chat';
-
-/**
- * Empty API service layer reserved for the FastAPI + WebSocket backend.
- * Replace each method body with real fetch / WebSocket calls when the backend is ready.
- */
-export interface ChatService {
-  getChannels(): Promise<Channel[]>;
-  getUsers(): Promise<User[]>;
-  getMessages(channelId: number): Promise<Message[]>;
-  sendMessage(channelId: number, text: string): Promise<Message>;
-  editMessage(channelId: number, messageId: number, text: string): Promise<Message>;
-  deleteMessage(channelId: number, messageId: number): Promise<void>;
-  connectWebSocket(channelId: number, onMessage: (msg: Message) => void): () => void;
-}
+import type { Message } from '../types/chat';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api';
 
-export const chatApi: ChatService = {
-  async getChannels() {
-    void API_BASE_URL;
-    return [];
+export interface MessagesPageResponse {
+  messages: Message[];
+  has_more: boolean;
+}
+
+async function requestJson<T>(
+  path: string,
+  token: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(options.headers ?? {}),
+    },
+  });
+
+  if (!response.ok) {
+    let detail = `Request failed (${response.status})`;
+    try {
+      const data = (await response.json()) as { detail?: string };
+      if (data.detail) detail = data.detail;
+    } catch {
+      // Ignore non-JSON bodies
+    }
+    throw new Error(detail);
+  }
+
+  return (await response.json()) as T;
+}
+
+export function buildWebSocketUrl(token: string): string {
+  const httpRoot = API_BASE_URL.replace(/\/api\/?$/, '');
+  const wsRoot = httpRoot.replace(/^http/i, 'ws');
+  return `${wsRoot}/ws?token=${encodeURIComponent(token)}`;
+}
+
+export const chatApi = {
+  getMessages(
+    token: string,
+    channelId: number,
+    opts: { beforeId?: number; afterId?: number; limit?: number } = {}
+  ): Promise<MessagesPageResponse> {
+    const params = new URLSearchParams();
+    if (opts.beforeId !== undefined) params.set('before_id', String(opts.beforeId));
+    if (opts.afterId !== undefined) params.set('after_id', String(opts.afterId));
+    if (opts.limit !== undefined) params.set('limit', String(opts.limit));
+    const query = params.toString();
+    return requestJson<MessagesPageResponse>(
+      `/channels/${channelId}/messages${query ? `?${query}` : ''}`,
+      token
+    );
   },
-  async getUsers() {
-    return [];
+
+  sendMessage(token: string, channelId: number, text: string): Promise<Message> {
+    return requestJson<Message>(`/channels/${channelId}/messages`, token, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
   },
-  async getMessages() {
-    return [];
+
+  editMessage(token: string, messageId: number, text: string): Promise<Message> {
+    return requestJson<Message>(`/messages/${messageId}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify({ text }),
+    });
   },
-  async sendMessage(channelId, text) {
-    return {
-      id: Date.now(),
-      channel_id: channelId,
-      sender_id: 1,
-      text,
-      created_at: new Date().toISOString(),
-      edited: false,
-      deleted: false,
-    };
-  },
-  async editMessage(channelId, messageId, text) {
-    return {
-      id: messageId,
-      channel_id: channelId,
-      sender_id: 1,
-      text,
-      created_at: new Date().toISOString(),
-      edited: true,
-      deleted: false,
-    };
-  },
-  async deleteMessage() {
-    return;
-  },
-  connectWebSocket() {
-    return () => {};
+
+  deleteMessage(token: string, messageId: number): Promise<Message> {
+    return requestJson<Message>(`/messages/${messageId}`, token, {
+      method: 'DELETE',
+    });
   },
 };

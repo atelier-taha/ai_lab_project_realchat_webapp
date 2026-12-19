@@ -10,6 +10,8 @@ from sqlalchemy.exc import OperationalError
 from app.routes.auth import router as auth_router
 from app.routes.channels import router as channels_router
 from app.routes.health import router as health_router
+from app.routes.messages import router as messages_router
+from app.routes.ws import router as ws_router
 from app.utils.config import get_settings
 from app.utils.database import init_db
 from app.utils.logging_config import setup_logging
@@ -56,6 +58,8 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(channels_router)
+    app.include_router(messages_router)
+    app.include_router(ws_router)
     return app
 
 
